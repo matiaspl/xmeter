@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- X-Rite i1Display Pro / ColorMunki Display family. -->
+    <usb-device vendor-id="1893" product-id="20512" />
+</resources>

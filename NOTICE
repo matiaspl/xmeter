@@ -1,0 +1,25 @@
+XMeter
+======
+
+The i1Display Pro USB protocol implementation, device constants,
+calibration-data handling, and unlock transform include work derived from the
+i1d3 instrument driver in ArgyllCMS:
+
+    Argyll Color Management System - i1 Display 3 driver
+    Author: Graeme W. Gill
+    Copyright 2006-2014, Graeme W. Gill. All rights reserved.
+    Licensed under GNU General Public License version 2 or later.
+
+https://www.argyllcms.com/
+
+The analytic CIE 1931 XYZ color-matching-function approximation follows:
+
+    Chris Wyman, Peter-Pike Sloan, and Peter Shirley,
+    “Simple Analytic Approximations to the CIE XYZ Color Matching Functions,”
+    Journal of Computer Graphics Techniques, Vol. 2, No. 2, 2013.
+
+https://jcgt.org/published/0002/02/01/
+
+XMeter is an independent, materially different program and is not ArgyllCMS.
+It is not affiliated with or endorsed by X-Rite, Calibrite, or the ArgyllCMS
+project. Product and project names are used only for identification.
