@@ -16,6 +16,17 @@ Requirements: JDK 17 or newer and Android SDK 37.
 
 Install `app/build/outputs/apk/debug/app-debug.apk`, connect the meter through a USB OTG adapter, grant access, and tap **Measure**. USB operations run off the UI thread.
 
+GitHub Actions runs unit tests, Android lint, and a debug build for pull requests and pushes to `main`, then uploads the debug APK. Tags in strict `vMAJOR.MINOR.PATCH` form run the release workflow, derive Android `versionName` and `versionCode` from the tag, build and verify a signed APK, and publish the APK, source archives, and `SHA256SUMS`.
+
+Signed releases require these GitHub repository secrets:
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+The first value is the release keystore encoded as base64; never commit the keystore or any of these values.
+
 The Android UI uses Kotlin, Jetpack Compose, Material 3, and a lifecycle-aware ViewModel. The byte-level i1D3 protocol driver remains in Java behind the ViewModel so its physically validated USB behavior is isolated from UI state and lifecycle changes.
 
 Tap **Start continuous** for repeated serialized readings. The app waits for each USB measurement to complete before scheduling the next one, and stops automatically when the screen closes or the meter disconnects. Measurements use adaptive period timing for improved low-light precision, and the meter LED flashes after each capture.

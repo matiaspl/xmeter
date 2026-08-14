@@ -1,0 +1,88 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  android-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify tag belongs to main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Derive Android version from tag
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [[ ! "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Release tag must use vMAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          version_code=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
+          if (( version_code < 1 || version_code > 2100000000 )); then
+            echo "::error::Derived Android versionCode is out of range"
+            exit 1
+          fi
+          echo "name=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$version_code" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+      - name: Validate Android signing secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing repository secret: $name"
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/xmeter-release.jks"
+      - name: Build signed APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/xmeter-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: >-
+          ./gradlew testDebugUnitTest lintRelease assembleRelease
+          -PversionName=${{ steps.version.outputs.name }}
+          -PversionCode=${{ steps.version.outputs.code }}
+      - name: Verify APK signature
+        run: >-
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          verify --verbose --print-certs
+          app/build/outputs/apk/release/app-release.apk
+      - name: Package source and checksums
+        run: |
+          git archive --format=tar.gz --prefix="xmeter-${GITHUB_REF_NAME}/" -o "xmeter-${GITHUB_REF_NAME}-source.tar.gz" HEAD
+          git archive --format=zip --prefix="xmeter-${GITHUB_REF_NAME}/" -o "xmeter-${GITHUB_REF_NAME}-source.zip" HEAD
+          cp app/build/outputs/apk/release/app-release.apk "xmeter-${GITHUB_REF_NAME}-android.apk"
+          shasum -a 256 "xmeter-${GITHUB_REF_NAME}-source.tar.gz" "xmeter-${GITHUB_REF_NAME}-source.zip" "xmeter-${GITHUB_REF_NAME}-android.apk" > SHA256SUMS
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            xmeter-*-source.tar.gz
+            xmeter-*-source.zip
+            xmeter-*-android.apk
+            SHA256SUMS

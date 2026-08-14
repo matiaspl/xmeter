@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mstarzak.xmeter.BuildConfig
 import com.mstarzak.xmeter.MeterReadingUi
 import com.mstarzak.xmeter.MeterScreen
 import com.mstarzak.xmeter.MeterUiState
@@ -144,6 +145,8 @@ private fun LightMeterScreen(
             Spacer(Modifier.height(20.dp))
             Text(state.deviceInfo, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
         }
+        Spacer(Modifier.height(24.dp))
+        VersionFooter()
     }
 }
 
@@ -300,7 +303,27 @@ private fun AnsiLumensScreen(
             Text("Reset test")
         }
         Spacer(Modifier.height(20.dp))
+        VersionFooter()
+        Spacer(Modifier.height(8.dp))
     }
+}
+
+@Composable
+private fun VersionFooter() {
+    Text(
+        text = if (BuildConfig.DEBUG) {
+            buildString {
+                append("DBG")
+                if (BuildConfig.COMMIT_HASH.isNotBlank()) append(" · ${BuildConfig.COMMIT_HASH}")
+            }
+        } else {
+            "v${BuildConfig.VERSION_NAME}"
+        },
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.labelMedium,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
